@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reel Overlay Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f5f0;--panel:#ffffff;--ink:#16160f;--muted:#6b6a5e;--line:#dddbcf;--accent:#fffbd5;--accent-ink:#16160f;--btn:#16160f;--btn-ink:#fffbd5;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#121210;--panel:#1c1c19;--ink:#f2f1ea;--muted:#a19f90;--line:#34332d;--accent:#fffbd5;--accent-ink:#16160f;--btn:#fffbd5;--btn-ink:#16160f;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#121210;--panel:#1c1c19;--ink:#f2f1ea;--muted:#a19f90;--line:#34332d;--accent:#fffbd5;--accent-ink:#16160f;--btn:#fffbd5;--btn-ink:#16160f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:24px}
+h1{font-size:1.5rem;line-height:1.2;margin:0 0 4px;font-weight:800}
+.lede{margin:0;color:var(--muted);font-size:.92rem}
+.preview{display:flex;flex-direction:column;gap:12px;align-items:center}
+.stage{position:relative;width:100%;max-width:340px;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  background-color:#cfcfc8;
+  background-image:linear-gradient(45deg,#b9b9b1 25%,transparent 25%,transparent 75%,#b9b9b1 75%),linear-gradient(45deg,#b9b9b1 25%,transparent 25%,transparent 75%,#b9b9b1 75%);
+  background-size:20px 20px;background-position:0 0,10px 10px}
+.stage.has-bg{background-image:none}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;display:none}
+.stage.has-bg .bg{display:block}
+canvas{position:relative;display:block;width:100%;height:auto}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:340px}
+button,.filebtn{font:inherit;font-weight:600;font-size:.9rem;border-radius:10px;padding:11px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:center}
+button.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn);width:100%;font-size:1rem;padding:14px 16px}
+button:focus-visible,.filebtn:focus-within,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #e0b800;outline-offset:2px}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn{position:relative;flex:1}
+.row-actions button{flex:1}
+.note{font-size:.8rem;color:var(--muted);text-align:center;margin:0;max-width:340px}
+#status{min-height:1.2em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
+label{display:grid;gap:5px;font-size:.82rem;font-weight:600}
+.hint{font-weight:500;color:var(--muted)}
+input[type=text],textarea,select{font:inherit;font-size:.95rem;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:84px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checks{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem}
+.checks label{display:flex;align-items:center;gap:6px;font-weight:500}
+input[type=range]{width:100%;accent-color:#e0b800}
+input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:3px}
+.val{float:right;color:var(--muted);font-weight:500}
+[hidden]{display:none!important}
+input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+@media (min-width:820px){
+  .wrap{grid-template-columns:360px 1fr;align-items:start;gap:32px;padding-top:32px}
+  .head{grid-column:1/-1}
+  .preview{position:sticky;top:20px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>Reel overlay maker</h1>
+    <p class="lede">Type your text and download a transparent PNG. Drop it over your video in any editor.</p>
+  </header>
+
+  <section class="preview" aria-label="Preview">
+    <div class="stage" id="stage"><div class="bg" id="bg"></div><canvas id="cv" width="1080" height="1920"></canvas></div>
+    <button class="primary" id="dl" type="button">Download transparent PNG</button>
+    <div class="row-actions">
+      <label class="filebtn">Preview over my frame<input type="file" id="frame" accept="image/*"></label>
+      <button type="button" id="clearBg">Clear</button>
+    </div>
+    <p class="note" id="status" role="status" aria-live="polite">The checkerboard is transparent. Your frame is for preview only and isn’t saved in the PNG.</p>
+  </section>
+
+  <section class="panel" aria-label="Settings">
+    <label>Headline <span class="hint">Lines wrap on their own. Press Enter for a manual break.</span>
+      <textarea id="headline">Your video headline goes here, keep it short and clear | WATCH</textarea>
+    </label>
+    <label>Subtext
+      <input type="text" id="subtext" value="Add one line of context for viewers">
+    </label>
+    <label>Username
+      <input type="text" id="username" value="@yourpage" autocapitalize="off" autocomplete="off">
+    </label>
+    <div class="checks" role="group" aria-label="Platform icons before username">
+      <label><input type="checkbox" id="icX" checked> X</label>
+      <label><input type="checkbox" id="icFb" checked> Facebook</label>
+      <label><input type="checkbox" id="icIg"> Instagram</label>
+    </div>
+
+    <div class="two">
+      <label>Canvas size
+        <select id="size">
+          <option value="1080x1920" selected>9:16 Reel 1080×1920</option>
+          <option value="1080x1440">3:4 Portrait 1080×1440</option>
+          <option value="1080x1350">4:5 Portrait 1080×1350</option>
+          <option value="1080x1080">1:1 Square 1080×1080</option>
+          <option value="1350x1080">5:4 Landscape 1350×1080</option>
+          <option value="1440x1080">4:3 Landscape 1440×1080</option>
+          <option value="1920x1080">16:9 Landscape 1920×1080</option>
+          <option value="custom">Custom size…</option>
+        </select>
+      </label>
+      <label>Alignment
+        <select id="align"><option value="center" selected>Center</option><option value="left">Left</option></select>
+      </label>
+    </div>
+
+    <div class="two" id="customRow" hidden>
+      <label>Width (px) <input type="number" id="cw" value="1080" min="200" max="4000" inputmode="numeric"></label>
+      <label>Height (px) <input type="number" id="ch" value="1920" min="200" max="4000" inputmode="numeric"></label>
+    </div>
+
+    <label>Headline size <span class="val" id="vHs">64</span><input type="range" id="hs" min="36" max="110" value="64"></label>
+    <label>Subtext size <span class="val" id="vSs">32</span><input type="range" id="ss" min="20" max="60" value="32"></label>
+    <label>Distance from bottom <span class="val" id="vBm">96</span><input type="range" id="bm" min="0" max="600" value="96"></label>
+    <label>Fade darkness <span class="val" id="vSh">100</span><input type="range" id="sh" min="0" max="100" value="100"></label>
+    <label>Fade depth <span class="hint">How far up the fade reaches</span> <span class="val" id="vFh">45</span><input type="range" id="fh" min="10" max="100" value="45"></label>
+    <label>Fade ends above bottom <span class="hint">Lift the fade so it finishes behind the text</span> <span class="val" id="vFo">0</span><input type="range" id="fo" min="0" max="800" value="0"></label>
+    <div class="checks"><label><input type="checkbox" id="solid"> Solid black below the fade</label></div>
+    <label>Top fade <span class="val" id="vTf">0</span><input type="range" id="tf" min="0" max="100" value="0"></label>
+
+    <div class="two">
+      <label>Highlight color <input type="color" id="hl" value="#fffbd5"></label>
+      <label>Headline text <input type="color" id="hc" value="#000000"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="useHl" checked> Highlight boxes behind headline</label>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var cv = $("cv"), ctx = cv.getContext("2d");
+  var FONT = '"Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  var BOTTOM_DEFAULT = {1920:220,1350:110,1080:90};
+
+  function wrap(text, maxW, font){
+    ctx.font = font;
+    var out = [];
+    text.split("\n").forEach(function(para){
+      var words = para.split(/\s+/).filter(Boolean), line = "";
+      if(!words.length){return}
+      words.forEach(function(w){
+        var t = line ? line + " " + w : w;
+        if(ctx.measureText(t).width > maxW && line){out.push(line); line = w}
+        else line = t;
+      });
+      if(line) out.push(line);
+    });
+    return out;
+  }
+
+  function icon(kind, x, cy, u, col){
+    ctx.save();
+    if(kind === "x"){
+      ctx.fillStyle = col; ctx.font = "800 " + u + "px " + FONT; ctx.textBaseline = "middle";
+      ctx.fillText("X", x, cy + u*0.04);
+    } else if(kind === "fb"){
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + u/2, cy, u/2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.font = "800 " + (u*0.8) + "px " + FONT; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+      ctx.fillText("f", x + u/2 + u*0.05, cy + u*0.08);
+    } else if(kind === "ig"){
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, u*0.1);
+      var r = u*0.3, s = u*0.9, x0 = x + u*0.05, y0 = cy - s/2;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(x0, y0, s, s, r); else ctx.rect(x0, y0, s, s);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(x0 + s/2, cy, s*0.22, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + s*0.77, y0 + s*0.23, s*0.06, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function clamp(n){n = Math.round(+n) || 1080; return Math.min(4000, Math.max(200, n))}
+  function getSize(){
+    if($("size").value === "custom") return [clamp($("cw").value), clamp($("ch").value)];
+    var p = $("size").value.split("x"); return [+p[0], +p[1]];
+  }
+  function setBottom(){
+    var h = getSize()[1], v = Math.min(600, Math.round(h*0.05));
+    $("bm").value = v; $("vBm").textContent = v;
+  }
+
+  function draw(){
+    var sz = getSize(), W = sz[0], H = sz[1];
+    if(cv.width !== W || cv.height !== H){cv.width = W; cv.height = H}
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+
+    var hs = +$("hs").value, ss = +$("ss").value, us = Math.round(ss*0.85), bm = +$("bm").value, sh = +$("sh").value/100;
+    var align = $("align").value, margin = 60, pad = hs*0.38;
+    var useHl = $("useHl").checked, hl = $("hl").value, hc = $("hc").value;
+
+    // bottom shade
+    if(sh > 0){
+      var fo = +$("fo").value, yb = H - fo, gh = H*(+$("fh").value/100), g = ctx.createLinearGradient(0, yb-gh, 0, yb);
+      for(var i = 0; i <= 10; i++){
+        var t = i/10, e = t*t*(3 - 2*t);
+        g.addColorStop(t, "rgba(0,0,0," + (sh*e).toFixed(3) + ")");
+      }
+      ctx.fillStyle = g; ctx.fillRect(0, yb-gh, W, gh);
+      if($("solid").checked && fo > 0){ctx.fillStyle = "rgba(0,0,0," + sh.toFixed(3) + ")"; ctx.fillRect(0, yb, W, fo)}
+    }
+
+    var tf = +$("tf").value/100;
+    if(tf > 0){
+      var th = H*0.22, tg = ctx.createLinearGradient(0, 0, 0, th);
+      for(var j = 0; j <= 10; j++){var u2 = 1 - j/10, e2 = u2*u2*(3 - 2*u2); tg.addColorStop(j/10, "rgba(0,0,0," + (tf*e2).toFixed(3) + ")")}
+      ctx.fillStyle = tg; ctx.fillRect(0, 0, W, th);
+    }
+
+    var hFont = "800 " + hs + "px " + FONT, sFont = "500 " + ss + "px " + FONT, uFont = "600 " + us + "px " + FONT;
+    var hLines = wrap($("headline").value, W - margin*2 - pad*2, hFont);
+    var sLines = wrap($("subtext").value, W - margin*2, sFont);
+    var uname = $("username").value.trim();
+    var icons = [];
+    if($("icX").checked) icons.push("x");
+    if($("icFb").checked) icons.push("fb");
+    if($("icIg").checked) icons.push("ig");
+
+    var boxH = hs*1.3, boxGap = Math.max(6, hs*0.1), sLH = ss*1.4, uH = us*1.5;
+    var hasU = !!uname || icons.length;
+    var total = (hasU ? uH + 12 : 0) + (hLines.length ? hLines.length*boxH + (hLines.length-1)*boxGap : 0) + (sLines.length ? 24 + sLines.length*sLH : 0);
+    var y = H - bm - total;
+
+    function startX(w){return align === "center" ? (W - w)/2 : margin}
+
+    // username row
+    if(hasU){
+      var items = [], gap = us*0.5, iu = us*1.05;
+      ctx.font = uFont;
+      if(icons.length){items.push({t:"text", s:"@", w:ctx.measureText("@").width}); icons.forEach(function(k){items.push({t:"icon", k:k, w:iu})})}
+      if(uname) items.push({t:"text", s:uname, w:ctx.measureText(uname).width});
+      var rw = items.reduce(function(a,i){return a+i.w},0) + gap*(items.length-1);
+      var x = startX(rw), cy = y + uH/2;
+      ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8;
+      items.forEach(function(i){
+        if(i.t === "text"){ctx.font = uFont; ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(i.s, x, cy + us*0.04)}
+        else icon(i.k, x, cy, iu, "#fff");
+        x += i.w + gap;
+      });
+      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+      y += uH + 12;
+    }
+
+    // headline
+    ctx.font = hFont; ctx.textBaseline = "middle";
+    hLines.forEach(function(line){
+      var tw = ctx.measureText(line).width, bw = tw + pad*2, bx = startX(bw);
+      if(useHl){ctx.fillStyle = hl; ctx.fillRect(bx, y, bw, boxH)}
+      ctx.fillStyle = hc;
+      ctx.fillText(line, bx + pad, y + boxH/2 + hs*0.05);
+      y += boxH + boxGap;
+    });
+    y -= boxGap;
+
+    // subtext
+    if(sLines.length){
+      y += 24;
+      ctx.font = sFont; ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8;
+      sLines.forEach(function(line){
+        var w = ctx.measureText(line).width;
+        ctx.fillText(line, startX(w), y + sLH/2);
+        y += sLH;
+      });
+      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    }
+  }
+
+  var pending = false;
+  function redraw(){
+    if(pending) return; pending = true;
+    requestAnimationFrame(function(){pending = false; draw()});
+  }
+
+  ["headline","subtext","username","icX","icFb","icIg","align","hl","hc","useHl","solid"].forEach(function(id){
+    $(id).addEventListener("input", redraw); $(id).addEventListener("change", redraw);
+  });
+  [["hs","vHs"],["ss","vSs"],["bm","vBm"],["sh","vSh"],["fh","vFh"],["fo","vFo"],["tf","vTf"]].forEach(function(p){
+    $(p[0]).addEventListener("input", function(){$(p[1]).textContent = $(p[0]).value; redraw()});
+  });
+  $("size").addEventListener("change", function(){
+    $("customRow").hidden = $("size").value !== "custom";
+    setBottom(); redraw();
+  });
+  ["cw","ch"].forEach(function(id){
+    $(id).addEventListener("input", redraw);
+    $(id).addEventListener("change", function(){setBottom(); redraw()});
+  });
+
+  // preview-only frame
+  $("frame").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var url = URL.createObjectURL(f);
+    $("bg").style.backgroundImage = "url(" + url + ")";
+    $("stage").classList.add("has-bg");
+  });
+  $("clearBg").addEventListener("click", function(){
+    $("bg").style.backgroundImage = ""; $("stage").classList.remove("has-bg"); $("frame").value = "";
+  });
+
+  // download
+  var status = $("status"), dlApi = null;
+  var idle = status.textContent;
+  $("dl").addEventListener("click", function(){
+    draw();
+    cv.toBlob(function(blob){
+      if(!blob){status.textContent = "Couldn’t create the PNG. Try again."; return}
+      var name = "reel-overlay-" + cv.width + "x" + cv.height + ".png";
+      var go = dlApi ? dlApi.save({filename:name, data:blob}) : Promise.reject({code:"unavailable"});
+      go.then(function(){status.textContent = "Saved " + name + "."})
+        .catch(function(err){
+          var c = err && err.code;
+          if(c === "declined") status.textContent = "Download cancelled.";
+          else status.textContent = "Downloads aren’t available in this view. Open the artifact in a browser or the Claude app to save the PNG.";
+        });
+    }, "image/png");
+  });
+
+  try{
+    if(window.claude && window.claude.use){
+      window.claude.use("downloads").then(function(d){dlApi = d}).catch(function(){});
+    }
+  }catch(e){}
+
+  draw();
+  if(document.fonts && document.fonts.load){
+    Promise.all([document.fonts.load("800 40px Poppins"), document.fonts.load("500 40px Poppins"), document.fonts.load("600 40px Poppins")])
+      .then(draw).catch(function(){});
+    document.fonts.ready.then(draw);
+  }
+})();
+</script>
+</body>
+</html>
