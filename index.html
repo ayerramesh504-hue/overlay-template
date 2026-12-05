@@ -111,6 +111,8 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
         <option value="quote">Quote (someone says)</option>
         <option value="lower">Lower third (name &amp; title)</option>
         <option value="breaking">Breaking news banner</option>
+        <option value="newsdesk">News bulletin / live update</option>
+        <option value="entertainment">Entertainment feature</option>
         <option value="subtitle">Subtitle / caption</option>
         <option value="stat">Big number / stat</option>
         <option value="location">Location &amp; date tag</option>
@@ -268,7 +270,35 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     function box(x, y, w, h, c, r){ctx.fillStyle = c; ctx.beginPath(); if(ctx.roundRect && r) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fill()}
     function shadow(on){ctx.shadowColor = on ? "rgba(0,0,0,.55)" : "transparent"; ctx.shadowBlur = on ? 10 : 0}
     var y, w, tot, L, A;
-    if(t === "quote"){
+    if(t === "newsdesk"){
+      var newsTag = $("tagLabel").value.trim() || "LIVE";
+      L = wrap(hv, W - m*2 - p*2, hw); A = wrap(sv, W - m*2 - p*2, sw);
+      var newsTagFont = "800 " + ss*0.72 + "px " + FONT, ntagH = ss*1.4, nPad = hs*0.38;
+      var newsBandH = L.length*lh + Math.max(0, L.length-1)*hg + nPad*1.5;
+      var newsSubH = A.length ? A.length*ls + ss*0.8 : 0;
+      tot = ntagH + 12 + newsBandH + newsSubH; y = H - bm - tot;
+      box(m, y, tw(newsTag, newsTagFont) + 36, ntagH, "#e63946", 8);
+      put(newsTag.toUpperCase(), m + 18, y + ntagH/2, newsTagFont, "#fff", vm(newsTagFont, ss*0.72, false));
+      y += ntagH + 12;
+      box(0, y, W, newsBandH + newsSubH, "rgba(8,20,38,.94)");
+      box(m, y + nPad*0.55, 8, newsBandH - nPad*0.1, "#e63946", 4);
+      var ny = y + nPad*0.75;
+      L.forEach(function(s, i){put(s, m + 28, ny + lh/2, hw, "#fff", mh); ny += lh + (i < L.length-1 ? hg : 0)});
+      if(A.length){ny += ss*0.8; A.forEach(function(s){put(s, m + 28, ny + ls/2, sw, "#cbd5e1", ms); ny += ls})}
+    } else if(t === "entertainment"){
+      var featureTag = $("tagLabel").value.trim() || "NOW PLAYING";
+      L = wrap(hv, W - m*2 - p*2, hw); A = wrap(sv, W - m*2 - p*2, sw);
+      var ePad = hs*0.5, eTagFont = "800 " + ss*0.7 + "px " + FONT, eTagH = ss*1.45;
+      var eHeadH = L.length*lh + Math.max(0, L.length-1)*hg, eSubH = A.length ? ss*0.65 + A.length*ls : 0;
+      var featureH = ePad*2 + eTagH + 20 + eHeadH + eSubH;
+      y = H - bm - featureH;
+      box(m, y, W-m*2, featureH, "rgba(28,12,42,.92)", 28);
+      box(m + ePad, y + ePad, tw(featureTag.toUpperCase(), eTagFont) + 36, eTagH, o.hl, eTagH/2);
+      put(featureTag.toUpperCase(), m + ePad + 18, y + ePad + eTagH/2, eTagFont, o.hc, vm(eTagFont, ss*0.7, false));
+      var ey = y + ePad + eTagH + 20;
+      L.forEach(function(s, i){put(s, m + ePad, ey + lh/2, hw, "#fff", mh); ey += lh + (i < L.length-1 ? hg : 0)});
+      if(A.length){ey += ss*0.65; A.forEach(function(s){put(s, m + ePad, ey + ls/2, sw, o.hl, ms); ey += ls})}
+    } else if(t === "quote"){
       L = wrap(hv, W - m*2, hw); A = wrap(sv, W - m*2, sw);
       var qs = hs*2.4, qh = hs*1.05;
       tot = qh + L.length*lh + Math.max(0, L.length-1)*hg + (A.length ? 34 + 8 + 26 + A.length*ls : 0);
@@ -447,6 +477,8 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     quote:{h:"Nepal has given me everything. I just want to give something back.", s:"— Name Surname, Title", hn:"नेपालले मलाई सबै कुरा दियो। म केवल केही फर्काउन चाहन्छु।", sn:"— नाम थर, पद"},
     lower:{h:"NAME SURNAME", s:"Title or location", hn:"नाम थर", sn:"पद वा स्थान"},
     breaking:{h:"Major update: add your breaking headline here", s:"Add one line of context for viewers", hn:"ठूलो अपडेट: यहाँ ताजा समाचार शीर्षक राख्नुहोस्", sn:"दर्शकका लागि एक लाइन विवरण थप्नुहोस्"},
+    newsdesk:{h:"LIVE: Officials announce a major update", s:"What happened, where it happened, and what viewers need to know", hn:"समसामयिक समाचार: अधिकारीहरूले महत्त्वपूर्ण घोषणा गरे", sn:"के भयो र कहाँ भयो भन्ने मुख्य विवरण"},
+    entertainment:{h:"The story everyone will be talking about", s:"A new release, a big performance, or a moment worth watching", hn:"सबैले कुरा गर्ने कथा", sn:"नयाँ रिलिज वा हेर्नलायक क्षण"},
     subtitle:{h:"This is how captions will look on your video", s:"", hn:"तपाईंको भिडियोमा क्याप्सन यसरी देखिन्छ", sn:""},
     stat:{h:"85%", s:"of viewers watch with sound off", hn:"८५%", sn:"दर्शकले आवाज बिना भिडियो हेर्छन्"},
     location:{h:"Kathmandu, Nepal", s:"5 Dec 2026", hn:"काठमाडौं, नेपाल", sn:"२०८३ मंसिर २०"}
@@ -456,11 +488,13 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     quote:{hs:58, ss:34, sh:90, fh:55, bmf:0.09, al:"center"},
     lower:{hs:54, ss:32, sh:70, fh:35, bmf:0.12, al:"left"},
     breaking:{hs:52, ss:30, sh:0, fh:45, bmf:0.10, al:"left"},
+    newsdesk:{hs:58, ss:30, sh:0, fh:45, bmf:0.08, al:"left"},
+    entertainment:{hs:60, ss:30, sh:55, fh:35, bmf:0.08, al:"left"},
     subtitle:{hs:50, ss:30, sh:0, fh:45, bmf:0.18, al:"center"},
     stat:{hs:190, ss:40, sh:80, fh:45, bmf:0.10, al:"center"},
     location:{hs:38, ss:32, sh:0, fh:45, bmf:0.08, al:"left"}
   };
-  var FL = {headline:["Headline","Subtext"], quote:["Quote","Speaker"], lower:["Name","Title or role"], breaking:["Headline","Ticker line"], subtitle:["Caption","Not used"], stat:["Number","Label"], location:["Place","Date"]};
+  var FL = {headline:["Headline","Subtext"], quote:["Quote","Speaker"], lower:["Name","Title or role"], breaking:["Headline","Ticker line"], newsdesk:["News headline","Details"], entertainment:["Feature headline","Description"], subtitle:["Caption","Not used"], stat:["Number","Label"], location:["Place","Date"]};
   var VALS = {hs:"vHs", ss:"vSs", sh:"vSh", fh:"vFh", bm:"vBm", tf:"vTf", fo:"vFo"};
   function setv(id, v){$(id).value = v; $(VALS[id]).textContent = v}
   $("tpl").addEventListener("change", function(){
@@ -476,7 +510,9 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     $("subtext").parentNode.firstChild.nodeValue = FL[next][1] + "\n        ";
     $("headlineNe").parentNode.firstChild.nodeValue = FL[next][0] + " ";
     $("subtextNe").parentNode.firstChild.nodeValue = FL[next][1] + "\n        ";
-    $("tagRow").hidden = next !== "breaking";
+    $("tagRow").hidden = ["breaking","newsdesk","entertainment"].indexOf(next) === -1;
+    if(next === "newsdesk" && $("tagLabel").value === "BREAKING") $("tagLabel").value = "LIVE";
+    if(next === "entertainment" && $("tagLabel").value === "LIVE") $("tagLabel").value = "NOW PLAYING";
     $("lblBm").textContent = next === "location" ? "Distance from top" : "Distance from bottom";
     redraw();
   });
