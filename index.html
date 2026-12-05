@@ -494,6 +494,12 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
   // download
   var status = $("status"), dlApi = null;
   var idle = status.textContent;
+  function downloadInBrowser(blob, name){
+    var url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = name; link.style.display = "none";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)}, 1000);
+  }
   $("dl").addEventListener("click", function(){
     draw();
     (function(cb){
@@ -507,7 +513,6 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     })(function(blob){
       if(!blob){status.textContent = "Couldn’t create the PNG. Try again."; return}
       var name = "reel-overlay-" + cv.width + "x" + cv.height + ".png";
-      var go = dlApi ? dlApi.save({filename:name, data:blob}) : Promise.reject({code:"unavailable"});
       var toast = $("toast"), y0 = window.scrollY, tm = 0;
       toast.textContent = "Saving… if asked, confirm at the bottom of the page"; toast.hidden = false;
       
@@ -516,11 +521,16 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
         clearTimeout(tm); tm = setTimeout(function(){toast.hidden = true}, 2500);
         window.scrollTo({top:y0, behavior:"smooth"});
       };
-      go.then(function(){finish("Saved " + name + ".")})
+      function browserFallback(){
+        try{downloadInBrowser(blob, name); finish("Saved " + name + ".")}
+        catch(e){finish("Couldn’t start the download. Try opening this page in a browser.")}
+      }
+      if(!dlApi){browserFallback(); return}
+      Promise.resolve().then(function(){return dlApi.save({filename:name, data:blob})})
+        .then(function(){finish("Saved " + name + ".")})
         .catch(function(err){
-          var c = err && err.code;
-          if(c === "declined") finish("Download cancelled.");
-          else finish("Downloads aren’t available in this view. Open the artifact in a browser or the Claude app to save the PNG.");
+          if(err && err.code === "declined") finish("Download cancelled.");
+          else browserFallback();
         });
     });
   });
