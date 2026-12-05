@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f6f5f0;--panel:#ffffff;--ink:#16160f;--muted:#6b6a5e;--line:#dddbcf;--accent:#fffbd5;--accent-ink:#16160f;--btn:#16160f;--btn-ink:#fffbd5;
@@ -39,6 +40,8 @@ button:focus-visible,.filebtn:focus-within,input:focus-visible,textarea:focus-vi
 .filebtn input{position:absolute;opacity:0;width:1px;height:1px}
 .filebtn{position:relative;flex:1}
 .row-actions button{flex:1}
+.preview .row-actions button.primary{width:auto;flex:1.5;font-size:.82rem;padding:9px 10px}
+.preview .row-actions button,.preview .row-actions .filebtn{font-size:.82rem;padding:9px 10px;border-radius:9px}
 .note{font-size:.8rem;color:var(--muted);text-align:center;margin:0;max-width:340px}
 #status{min-height:1.2em}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
@@ -53,39 +56,88 @@ input[type=range]{width:100%;accent-color:#e0b800}
 input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:3px}
 .val{float:right;color:var(--muted);font-weight:500}
 [hidden]{display:none!important}
+.tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tab{flex:1;border:0;background:transparent;padding:10px 12px;border-radius:9px;font-weight:600}
+.tab[aria-selected=true]{background:var(--btn);color:var(--btn-ink)}
+.head{position:sticky;top:0;z-index:11;background:var(--bg);height:56px;display:flex;align-items:center;margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--line)}
+.head .row-actions{max-width:420px;justify-content:flex-start}
+.head .row-actions button.primary{width:auto;flex:1.5;font-size:.82rem;padding:9px 10px}
+.head .row-actions button,.head .row-actions .filebtn{font-size:.82rem;padding:9px 10px;border-radius:9px}
+.note:empty{display:none}
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:50;background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:10px;font-size:.85rem;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.grp{display:grid;gap:14px}
+@media (max-width:819px){
+  .preview{position:sticky;top:56px;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 -16px;padding:8px 16px 10px;border-bottom:1px solid var(--line)}
+  .preview .stage{grid-column:1;grid-row:1/4;width:fit-content;max-width:none}
+  .preview canvas{width:auto;height:auto;max-height:46vh;max-width:calc(100vw - 32px)}
+  .preview>:not(.stage){grid-column:2;max-width:none;width:100%}
+  .preview button.primary{font-size:.9rem;padding:12px 10px}
+  .preview .note{text-align:left;font-size:.72rem}
+  .preview .row-actions button,.preview .filebtn{padding:9px 8px;font-size:.78rem}
+}
+@media (min-width:820px){
+  .stage{width:fit-content;max-width:440px}
+  canvas{width:auto;max-width:100%;max-height:calc(100vh - 240px)}
+}
+.ne,.ne textarea,.ne input{font-family:"Noto Sans Devanagari","Poppins",system-ui,sans-serif}
 input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 @media (min-width:820px){
-  .wrap{grid-template-columns:360px 1fr;align-items:start;gap:32px;padding-top:32px}
+  .wrap{grid-template-columns:460px 1fr;align-items:start;gap:32px;padding-top:32px}
   .head{grid-column:1/-1}
-  .preview{position:sticky;top:20px}
+  .preview{position:sticky;top:76px}
 }
 </style>
 </head>
 <body>
 <main class="wrap">
   <header class="head">
-    <h1>Reel overlay maker</h1>
-    <p class="lede">Type your text and download a transparent PNG. Drop it over your video in any editor.</p>
+    <div class="row-actions">
+      <button class="primary" id="dl" type="button" title="Download transparent PNG" aria-label="Download transparent PNG">Download</button>
+      <label class="filebtn" title="Preview over my frame">Preview<input type="file" id="frame" accept="image/*" aria-label="Preview over my frame"></label>
+      <button type="button" id="clearBg" title="Clear preview frame">Clear</button>
+    </div>
   </header>
 
   <section class="preview" aria-label="Preview">
     <div class="stage" id="stage"><div class="bg" id="bg"></div><canvas id="cv" width="1080" height="1920"></canvas></div>
-    <button class="primary" id="dl" type="button">Download transparent PNG</button>
-    <div class="row-actions">
-      <label class="filebtn">Preview over my frame<input type="file" id="frame" accept="image/*"></label>
-      <button type="button" id="clearBg">Clear</button>
-    </div>
-    <p class="note" id="status" role="status" aria-live="polite">The checkerboard is transparent. Your frame is for preview only and isn’t saved in the PNG.</p>
+
+    <p class="note" id="status" role="status" aria-live="polite"></p>
   </section>
 
   <section class="panel" aria-label="Settings">
-    <label>Headline <span class="hint">Lines wrap on their own. Press Enter for a manual break.</span>
-      <textarea id="headline">Your video headline goes here, keep it short and clear | WATCH</textarea>
+    <label>Overlay style
+      <select id="tpl">
+        <option value="headline" selected>Headline + username</option>
+        <option value="quote">Quote (someone says)</option>
+        <option value="lower">Lower third (name &amp; title)</option>
+        <option value="breaking">Breaking news banner</option>
+        <option value="subtitle">Subtitle / caption</option>
+        <option value="stat">Big number / stat</option>
+        <option value="location">Location &amp; date tag</option>
+      </select>
     </label>
-    <label>Subtext
-      <input type="text" id="subtext" value="Add one line of context for viewers">
-    </label>
-    <label>Username
+    <div class="tabs" role="tablist" aria-label="Text language">
+      <button type="button" class="tab" id="tabEn" role="tab" aria-selected="true">English</button>
+      <button type="button" class="tab" id="tabNe" role="tab" aria-selected="false">नेपाली Nepali</button>
+    </div>
+    <div class="grp" id="grpEn">
+      <label>Headline <span class="hint">Lines wrap on their own. Press Enter for a manual break.</span>
+        <textarea id="headline">Your video headline goes here, keep it short and clear | WATCH</textarea>
+      </label>
+      <label>Subtext
+        <input type="text" id="subtext" value="Add one line of context for viewers">
+      </label>
+    </div>
+    <div class="grp ne" id="grpNe" hidden>
+      <label>शीर्षक Headline <span class="hint">The PNG uses whichever tab is open.</span>
+        <textarea id="headlineNe" lang="ne">तपाईंको भिडियोको शीर्षक यहाँ राख्नुहोस् | हेर्नुहोस्</textarea>
+      </label>
+      <label>उपशीर्षक Subtext
+        <input type="text" id="subtextNe" lang="ne" value="दर्शकका लागि एक लाइन विवरण थप्नुहोस्">
+      </label>
+    </div>
+    <label id="tagRow" hidden>Tag label<input type="text" id="tagLabel" value="BREAKING"></label>
+    <label>Username <span class="hint">Headline style only</span>
       <input type="text" id="username" value="@yourpage" autocapitalize="off" autocomplete="off">
     </label>
     <div class="checks" role="group" aria-label="Platform icons before username">
@@ -117,9 +169,9 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
       <label>Height (px) <input type="number" id="ch" value="1920" min="200" max="4000" inputmode="numeric"></label>
     </div>
 
-    <label>Headline size <span class="val" id="vHs">64</span><input type="range" id="hs" min="36" max="110" value="64"></label>
+    <label>Headline size <span class="val" id="vHs">64</span><input type="range" id="hs" min="36" max="240" value="64"></label>
     <label>Subtext size <span class="val" id="vSs">32</span><input type="range" id="ss" min="20" max="60" value="32"></label>
-    <label>Distance from bottom <span class="val" id="vBm">96</span><input type="range" id="bm" min="0" max="600" value="96"></label>
+    <label><span id="lblBm">Distance from bottom</span> <span class="val" id="vBm">96</span><input type="range" id="bm" min="0" max="600" value="96"></label>
     <label>Fade darkness <span class="val" id="vSh">100</span><input type="range" id="sh" min="0" max="100" value="100"></label>
     <label>Fade depth <span class="hint">How far up the fade reaches</span> <span class="val" id="vFh">45</span><input type="range" id="fh" min="10" max="100" value="45"></label>
     <label>Fade ends above bottom <span class="hint">Lift the fade so it finishes behind the text</span> <span class="val" id="vFo">0</span><input type="range" id="fo" min="0" max="800" value="0"></label>
@@ -135,6 +187,8 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     </div>
   </section>
 </main>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="bottom" style="height:1px"></div>
 
 <script>
 (function(){
@@ -186,8 +240,83 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     var p = $("size").value.split("x"); return [+p[0], +p[1]];
   }
   function setBottom(){
-    var h = getSize()[1], v = Math.min(600, Math.round(h*0.05));
+    var h = getSize()[1], v = Math.min(600, Math.round(h*(PRESET[tpl] ? PRESET[tpl].bmf : 0.05)));
     $("bm").value = v; $("vBm").textContent = v;
+  }
+
+  var FONT_NE = '"Noto Sans Devanagari", "Mukta", "Nirmala UI", "Noto Sans", sans-serif', lang = "en";
+  function metr(font, size){
+    ctx.font = font;
+    var m = ctx.measureText("ऐँीकुूृद्ध|"), a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
+    if(!(a > 0)) a = size*0.95;
+    if(!(d > 0)) d = size*0.4;
+    return {a:a, d:d};
+  }
+
+  var tpl = "headline";
+  function vm(font, size, ne){return ne ? metr(font, size) : {a:size*0.72, d:size*0.2}}
+  function drawTpl(t, o){
+    var W = o.W, H = o.H, ne = o.ne, HF = o.HF, hs = o.hs, ss = o.ss, bm = o.bm, al = o.align, m = 60, p = hs*0.4;
+    var hv = $(ne ? "headlineNe" : "headline").value, sv = $(ne ? "subtextNe" : "subtext").value;
+    var hw = (ne ? "700 " : "800 ") + hs + "px " + HF, sw = (ne ? "600 " : "500 ") + ss + "px " + HF;
+    var mh = vm(hw, hs, ne), ms = vm(sw, ss, ne);
+    var lh = ne ? (mh.a + mh.d)*1.25 : hs*1.3, ls = ne ? (ms.a + ms.d)*1.25 : ss*1.35;
+    function sx(w){return al === "center" ? (W - w)/2 : m}
+    function put(s, x, cy, font, col, mm){ctx.font = font; ctx.fillStyle = col; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.fillText(s, x, cy + (mm.a - mm.d)/2)}
+    function tw(s, font){ctx.font = font; return ctx.measureText(s).width}
+    function box(x, y, w, h, c, r){ctx.fillStyle = c; ctx.beginPath(); if(ctx.roundRect && r) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fill()}
+    function shadow(on){ctx.shadowColor = on ? "rgba(0,0,0,.55)" : "transparent"; ctx.shadowBlur = on ? 10 : 0}
+    var y, w, tot, L, A;
+    if(t === "quote"){
+      L = wrap(hv, W - m*2, hw); A = wrap(sv, W - m*2, sw);
+      var qs = hs*2.4, qh = hs*1.05;
+      tot = qh + L.length*lh + (A.length ? 34 + 8 + 26 + A.length*ls : 0);
+      y = H - bm - tot;
+      ctx.font = "800 " + qs + "px " + FONT; ctx.fillStyle = o.hl; ctx.textBaseline = "alphabetic";
+      shadow(true); ctx.fillText("\u201C", sx(ctx.measureText("\u201C").width), y + qs*0.75); y += qh;
+      L.forEach(function(s){put(s, sx(tw(s, hw)), y + lh/2, hw, "#fff", mh); y += lh});
+      if(A.length){y += 34; shadow(false); box(sx(90), y, 90, 8, o.hl); y += 34; shadow(true);
+        A.forEach(function(s){put(s, sx(tw(s, sw)), y + ls/2, sw, o.hl, ms); y += ls})}
+      shadow(false);
+    } else if(t === "lower"){
+      L = wrap(hv, W - m*2 - p*2, hw); A = wrap(sv, W - m*2 - p*2, sw);
+      var h1 = lh + p*0.5, h2 = ls + p*0.45;
+      tot = L.length*h1 + A.length*h2; y = H - bm - tot;
+      L.forEach(function(s){w = tw(s, hw) + p*2; var x = sx(w); box(x, y, w, h1, o.hl); put(s, x + p, y + h1/2, hw, o.hc, mh); y += h1});
+      A.forEach(function(s){w = tw(s, sw) + p*1.6; var x = sx(w); box(x, y, w, h2, "rgba(0,0,0,.8)"); put(s, x + p*0.8, y + h2/2, sw, "#fff", ms); y += h2});
+    } else if(t === "breaking"){
+      var tag = $("tagLabel").value.trim(); if(!ne) tag = tag.toUpperCase();
+      L = wrap(hv, W - m*2, hw); A = wrap(sv, W - m*2, sw);
+      var tf2 = "800 " + ss + "px " + HF, tm = vm(tf2, ss, ne), tH = ls + 16, bp = hs*0.35, sp = ss*0.4;
+      var bandH = L.length*lh + bp*2, stripH = A.length ? A.length*ls + sp*2 : 0;
+      tot = (tag ? tH : 0) + bandH + stripH; y = H - bm - tot;
+      if(tag){w = tw(tag, tf2) + 44; box(m, y, w, tH, "#d90429"); put(tag, m + 22, y + tH/2, tf2, "#fff", tm); y += tH}
+      box(0, y, W, bandH, o.hl); var yy = y + bp;
+      L.forEach(function(s){put(s, m, yy + lh/2, hw, o.hc, mh); yy += lh}); y += bandH;
+      if(stripH){box(0, y, W, stripH, "rgba(8,8,8,.88)"); yy = y + sp; A.forEach(function(s){put(s, m, yy + ls/2, sw, "#fff", ms); yy += ls})}
+    } else if(t === "subtitle"){
+      L = wrap(hv, W - m*2 - p*2, hw);
+      var bh = lh + p*0.5, gap = 8; tot = L.length*bh + Math.max(0, L.length - 1)*gap; y = H - bm - tot;
+      L.forEach(function(s){w = tw(s, hw) + p*2; var x = sx(w); box(x, y, w, bh, "rgba(0,0,0,.62)", p*0.7); put(s, x + p, y + bh/2, hw, "#fff", mh); y += bh + gap});
+    } else if(t === "stat"){
+      L = wrap(hv, W - m*2, hw); A = wrap(sv, W - m*2, sw);
+      var ln = ne ? lh*0.95 : hs*1.05;
+      tot = L.length*ln + (A.length ? 18 + 10 + 22 + A.length*ls : 0); y = H - bm - tot;
+      shadow(true);
+      L.forEach(function(s){put(s, sx(tw(s, hw)), y + ln/2, hw, o.hl, mh); y += ln});
+      if(A.length){y += 18; shadow(false); box(sx(110), y, 110, 10, o.hl); y += 32; shadow(true);
+        A.forEach(function(s){put(s, sx(tw(s, sw)), y + ls/2, sw, "#fff", ms); y += ls})}
+      shadow(false);
+    } else if(t === "location"){
+      var dot = hs*0.2, gp = hs*0.5, ph = Math.max(lh, ls) + p*0.5;
+      var w1 = tw(hv, hw), w2 = sv ? tw(sv, sw) : 0, sep = sv ? p*0.9 : 0;
+      w = p + dot*2 + gp + w1 + sep + w2 + p; var x0 = sx(w); y = bm;
+      box(x0, y, w, ph, "rgba(0,0,0,.62)", ph/2);
+      var cx = x0 + p + dot, cy = y + ph/2;
+      ctx.fillStyle = o.hl; ctx.beginPath(); ctx.arc(cx, cy, dot, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.beginPath(); ctx.arc(cx, cy, dot*0.4, 0, Math.PI*2); ctx.fill();
+      var tx = cx + dot + gp; put(hv, tx, cy, hw, "#fff", mh); tx += w1 + sep; if(sv) put(sv, tx, cy, sw, o.hl, ms);
+    }
   }
 
   function draw(){
@@ -218,16 +347,22 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
       ctx.fillStyle = tg; ctx.fillRect(0, 0, W, th);
     }
 
-    var hFont = "800 " + hs + "px " + FONT, sFont = "500 " + ss + "px " + FONT, uFont = "600 " + us + "px " + FONT;
-    var hLines = wrap($("headline").value, W - margin*2 - pad*2, hFont);
-    var sLines = wrap($("subtext").value, W - margin*2, sFont);
+    var ne = lang === "ne", HF = ne ? FONT_NE : FONT, hFont = (ne ? "700 " : "800 ") + hs + "px " + HF, sFont = (ne ? "600 " : "500 ") + ss + "px " + HF, uFont = "600 " + us + "px " + FONT;
+    var hLines = wrap($(ne ? "headlineNe" : "headline").value, W - margin*2 - pad*2, hFont);
+    var sLines = wrap($(ne ? "subtextNe" : "subtext").value, W - margin*2, sFont);
     var uname = $("username").value.trim();
     var icons = [];
     if($("icX").checked) icons.push("x");
     if($("icFb").checked) icons.push("fb");
     if($("icIg").checked) icons.push("ig");
 
-    var boxH = hs*1.3, boxGap = Math.max(6, hs*0.1), sLH = ss*1.4, uH = us*1.5;
+    if(tpl !== "headline"){drawTpl(tpl, {W:W, H:H, ne:ne, HF:HF, hs:hs, ss:ss, bm:bm, align:align, hl:hl, hc:hc}); return}
+    var boxH = hs*1.3, boxGap = Math.max(6, hs*0.1), sLH = ss*1.4, uH = us*1.5, hOff = 0, sOff = 0;
+    if(ne){
+      var m1 = metr(hFont, hs), m2 = metr(sFont, ss);
+      boxH = m1.a + m1.d + hs*0.5; hOff = (m1.a - m1.d)/2;
+      sLH = (m2.a + m2.d)*1.25; sOff = (m2.a - m2.d)/2;
+    }
     var hasU = !!uname || icons.length;
     var total = (hasU ? uH + 12 : 0) + (hLines.length ? hLines.length*boxH + (hLines.length-1)*boxGap : 0) + (sLines.length ? 24 + sLines.length*sLH : 0);
     var y = H - bm - total;
@@ -253,12 +388,12 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     }
 
     // headline
-    ctx.font = hFont; ctx.textBaseline = "middle";
+    ctx.font = hFont; ctx.textBaseline = ne ? "alphabetic" : "middle";
     hLines.forEach(function(line){
       var tw = ctx.measureText(line).width, bw = tw + pad*2, bx = startX(bw);
       if(useHl){ctx.fillStyle = hl; ctx.fillRect(bx, y, bw, boxH)}
       ctx.fillStyle = hc;
-      ctx.fillText(line, bx + pad, y + boxH/2 + hs*0.05);
+      ctx.fillText(line, bx + pad, ne ? y + boxH/2 + hOff : y + boxH/2 + hs*0.05);
       y += boxH + boxGap;
     });
     y -= boxGap;
@@ -266,10 +401,10 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     // subtext
     if(sLines.length){
       y += 24;
-      ctx.font = sFont; ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8;
+      ctx.font = sFont; ctx.textBaseline = ne ? "alphabetic" : "middle"; ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8;
       sLines.forEach(function(line){
         var w = ctx.measureText(line).width;
-        ctx.fillText(line, startX(w), y + sLH/2);
+        ctx.fillText(line, startX(w), y + sLH/2 + sOff);
         y += sLH;
       });
       ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
@@ -282,7 +417,7 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
     requestAnimationFrame(function(){pending = false; draw()});
   }
 
-  ["headline","subtext","username","icX","icFb","icIg","align","hl","hc","useHl","solid"].forEach(function(id){
+  ["headline","subtext","headlineNe","subtextNe","tagLabel","username","icX","icFb","icIg","align","hl","hc","useHl","solid"].forEach(function(id){
     $(id).addEventListener("input", redraw); $(id).addEventListener("change", redraw);
   });
   [["hs","vHs"],["ss","vSs"],["bm","vBm"],["sh","vSh"],["fh","vFh"],["fo","vFo"],["tf","vTf"]].forEach(function(p){
@@ -295,6 +430,54 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
   ["cw","ch"].forEach(function(id){
     $(id).addEventListener("input", redraw);
     $(id).addEventListener("change", function(){setBottom(); redraw()});
+  });
+
+  function setLang(l){
+    lang = l; var tg = $("tagLabel"); if(tg && (tg.value === "BREAKING" || tg.value === "ताजा खबर")) tg.value = l === "ne" ? "ताजा खबर" : "BREAKING";
+    $("grpEn").hidden = l !== "en"; $("grpNe").hidden = l !== "ne";
+    $("tabEn").setAttribute("aria-selected", l === "en"); $("tabNe").setAttribute("aria-selected", l === "ne");
+    redraw();
+  }
+  $("tabEn").addEventListener("click", function(){setLang("en")});
+  $("tabNe").addEventListener("click", function(){setLang("ne")});
+
+  var SAMPLES = {
+    headline:{h:$("headline").value, s:$("subtext").value, hn:$("headlineNe").value, sn:$("subtextNe").value},
+    quote:{h:"Nepal has given me everything. I just want to give something back.", s:"— Name Surname, Title", hn:"नेपालले मलाई सबै कुरा दियो। म केवल केही फर्काउन चाहन्छु।", sn:"— नाम थर, पद"},
+    lower:{h:"NAME SURNAME", s:"Title or location", hn:"नाम थर", sn:"पद वा स्थान"},
+    breaking:{h:"Major update: add your breaking headline here", s:"Add one line of context for viewers", hn:"ठूलो अपडेट: यहाँ ताजा समाचार शीर्षक राख्नुहोस्", sn:"दर्शकका लागि एक लाइन विवरण थप्नुहोस्"},
+    subtitle:{h:"This is how captions will look on your video", s:"", hn:"तपाईंको भिडियोमा क्याप्सन यसरी देखिन्छ", sn:""},
+    stat:{h:"85%", s:"of viewers watch with sound off", hn:"८५%", sn:"दर्शकले आवाज बिना भिडियो हेर्छन्"},
+    location:{h:"Kathmandu, Nepal", s:"5 Dec 2026", hn:"काठमाडौं, नेपाल", sn:"२०८३ मंसिर २०"}
+  };
+  var PRESET = {
+    headline:{hs:64, ss:32, sh:100, fh:45, bmf:0.05, al:"center"},
+    quote:{hs:58, ss:34, sh:90, fh:55, bmf:0.09, al:"center"},
+    lower:{hs:54, ss:32, sh:70, fh:35, bmf:0.12, al:"left"},
+    breaking:{hs:52, ss:30, sh:0, fh:45, bmf:0.10, al:"left"},
+    subtitle:{hs:50, ss:30, sh:0, fh:45, bmf:0.18, al:"center"},
+    stat:{hs:190, ss:40, sh:80, fh:45, bmf:0.10, al:"center"},
+    location:{hs:38, ss:32, sh:0, fh:45, bmf:0.08, al:"left"}
+  };
+  var FL = {headline:["Headline","Subtext"], quote:["Quote","Speaker"], lower:["Name","Title or role"], breaking:["Headline","Ticker line"], subtitle:["Caption","Not used"], stat:["Number","Label"], location:["Place","Date"]};
+  var VALS = {hs:"vHs", ss:"vSs", sh:"vSh", fh:"vFh", bm:"vBm", tf:"vTf", fo:"vFo"};
+  function setv(id, v){$(id).value = v; $(VALS[id]).textContent = v}
+  $("tpl").addEventListener("change", function(){
+    var next = $("tpl").value, prev = SAMPLES[tpl], nx = SAMPLES[next], P = PRESET[next], h = getSize()[1];
+    [["headline","h"],["subtext","s"],["headlineNe","hn"],["subtextNe","sn"]].forEach(function(q){
+      var el = $(q[0]); if(!el.value || el.value === prev[q[1]]) el.value = nx[q[1]];
+    });
+    tpl = next;
+    setv("hs", P.hs); setv("ss", P.ss); setv("sh", P.sh); setv("fh", P.fh); setv("tf", 0); setv("fo", 0);
+    setv("bm", Math.min(600, Math.round(h*P.bmf)));
+    $("solid").checked = false; $("align").value = P.al;
+    $("headline").parentNode.firstChild.nodeValue = FL[next][0] + " ";
+    $("subtext").parentNode.firstChild.nodeValue = FL[next][1] + "\n        ";
+    $("headlineNe").parentNode.firstChild.nodeValue = FL[next][0] + " ";
+    $("subtextNe").parentNode.firstChild.nodeValue = FL[next][1] + "\n        ";
+    $("tagRow").hidden = next !== "breaking";
+    $("lblBm").textContent = next === "location" ? "Distance from top" : "Distance from bottom";
+    redraw();
   });
 
   // preview-only frame
@@ -313,17 +496,33 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
   var idle = status.textContent;
   $("dl").addEventListener("click", function(){
     draw();
-    cv.toBlob(function(blob){
+    (function(cb){
+      var blob = null;
+      try{
+        var bin = atob(cv.toDataURL("image/png").split(",")[1]), arr = new Uint8Array(bin.length);
+        for(var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+        blob = new Blob([arr], {type:"image/png"});
+      }catch(e){}
+      cb(blob);
+    })(function(blob){
       if(!blob){status.textContent = "Couldn’t create the PNG. Try again."; return}
       var name = "reel-overlay-" + cv.width + "x" + cv.height + ".png";
       var go = dlApi ? dlApi.save({filename:name, data:blob}) : Promise.reject({code:"unavailable"});
-      go.then(function(){status.textContent = "Saved " + name + "."})
+      var toast = $("toast"), y0 = window.scrollY, tm = 0;
+      toast.textContent = "Saving… if asked, confirm at the bottom of the page"; toast.hidden = false;
+      
+      var finish = function(msg){
+        status.textContent = ""; toast.textContent = msg; toast.hidden = false;
+        clearTimeout(tm); tm = setTimeout(function(){toast.hidden = true}, 2500);
+        window.scrollTo({top:y0, behavior:"smooth"});
+      };
+      go.then(function(){finish("Saved " + name + ".")})
         .catch(function(err){
           var c = err && err.code;
-          if(c === "declined") status.textContent = "Download cancelled.";
-          else status.textContent = "Downloads aren’t available in this view. Open the artifact in a browser or the Claude app to save the PNG.";
+          if(c === "declined") finish("Download cancelled.");
+          else finish("Downloads aren’t available in this view. Open the artifact in a browser or the Claude app to save the PNG.");
         });
-    }, "image/png");
+    });
   });
 
   try{
@@ -334,7 +533,7 @@ input[type=number]{font:inherit;font-size:.95rem;padding:10px 12px;border-radius
 
   draw();
   if(document.fonts && document.fonts.load){
-    Promise.all([document.fonts.load("800 40px Poppins"), document.fonts.load("500 40px Poppins"), document.fonts.load("600 40px Poppins")])
+    Promise.all([document.fonts.load("700 40px 'Noto Sans Devanagari'", "नेपाली"), document.fonts.load("600 40px 'Noto Sans Devanagari'", "नेपाली"), document.fonts.load("800 40px Poppins"), document.fonts.load("500 40px Poppins"), document.fonts.load("600 40px Poppins")])
       .then(draw).catch(function(){});
     document.fonts.ready.then(draw);
   }
